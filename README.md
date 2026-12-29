@@ -1,117 +1,99 @@
+<p align="center">
+  <img src="docs/images/readme/icon.svg" width="132" alt="ECG R-wave detectors for Kotlin icon">
+</p>
 
-# ECG R wave detectors in Kotlin
+<h1 align="center">ECG R-wave detectors for Kotlin</h1>
 
-**This library is Kotlin translation of [py-ecg-detectors](https://github.com/berndporr/py-ecg-detectors).**
+<p align="center">
+  Find R peaks in a complete ECG recording or a live stream on the JVM.
+</p>
 
-**_This Kotlin library is not created with affiliation to authors of Python version created by Luis Howell and Bernd Porr._** 
+<p align="center">
+  <img alt="Language Kotlin" src="https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&amp;logoColor=white">
+  <img alt="Build Gradle" src="https://img.shields.io/badge/Build-Gradle-02303A?logo=gradle&amp;logoColor=white">
+  <a href="LICENSE"><img alt="License GPL v3" src="https://img.shields.io/badge/License-GPL%20v3-228363"></a>
+</p>
 
-**_Citation DOI: [10.5281/zenodo.3353396](https://doi.org/10.5281/zenodo.3353396) and license: [GPL-3.0 License](https://github.com/berndporr/py-ecg-detectors) to their work.  Great gratitude for their work._** [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+## The idea
 
-# Changes:
+A saved recording gives you the whole signal up front. A live sensor gives you one sample at a time. Choose the API that matches how you receive the data and supply the sampling frequency in hertz.
 
-* main concepts of the algorithms stayed the same, only minor changes due to the implementation of the Kotlin
-* **implementation of the FIR, IIR filters and other utilities are handled by [jDSP library for digital signal processing in Java](https://github.com/psambit9791/jDSP)**
-* results of the algorithms may vary, due to the rounding errors and implementation of the filters 
-* **missing swtDetector** due to the lack of appropriate wavelet decomposition algorithm - maybe will be added later
-* HRV variability and testing is not available
-* real-time detectors use the same procedures customised to work with real-time samples / in for cycle
+| Input | API | Detectors |
+| --- | --- | --- |
+| A complete `DoubleArray` | [Detectors](kotlin_ecg_detectors/src/main/java/com/motionapps/kotlin_ecg_detectors/Detectors.kt) | Hamilton, Christov, Engelse and Zeelenberg, Pan and Tompkins, two moving averages, matched filter |
+| One sample per call | [Real-time detectors](kotlin_ecg_detectors/src/main/java/com/motionapps/kotlin_ecg_detectors/realtime) | Engelse and Zeelenberg, Pan and Tompkins |
 
-### Available offline detectors:
-* Hamilton detector
-* Christov detector
-* Engelse and Zeelenberg detector
-* Pan and Tompkins detector
-* Two moving averages detector
-* Matched detector 
-* *Missing - Stationary wavelet transform detector*
+The [C++ project](https://github.com/Foxpace/Cpp_Ecg_Detectors) implements both streaming algorithms.
 
-*Citations can be found above every function in Detectors class*
+## Installation
 
-### Available real-time detectors:
-* Engelse and Zeelenberg detector
-* Pan and Tompkins detector 
+Replace `Tag` with a version from [JitPack](https://jitpack.io/#Foxpace/Kotlin-Ecg-Detectors).
 
-### [For C++ implementation go here](https://github.com/Creative-Motion-Apps/Cpp_Ecg_Detectors) 
-
-# Installation:
-
-### Gradle version:
-
-Use this tag -> [![](https://jitpack.io/v/Foxpace/Kotlin-Ecg-Detectors.svg)](https://jitpack.io/#Foxpace/Kotlin-Ecg-Detectors)
-
-
-**Jitpack.io dependency to 'build.gradle'**
+### Gradle
 
 ```groovy
-	allprojects {
-		repositories {
-			...
-			maven { url 'https://jitpack.io' }
-		}
-	}
+repositories {
+    maven { url 'https://jitpack.io' }
+}
 
+dependencies {
+    implementation 'com.github.Foxpace:Kotlin-Ecg-Detectors:Tag'
+}
 ```
 
-```groovy
-	dependencies {
-	        implementation 'com.github.Foxpace:Kotlin-Ecg-Detectors:Tag'
-	}
-
-```
-
-### Maven version:
+### Maven
 
 ```xml
-	<repositories>
-		<repository>
-		    <id>jitpack.io</id>
-		    <url>https://jitpack.io</url>
-		</repository>
-	</repositories>
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
 ```
 
 ```xml
-	<dependency>
-	    <groupId>com.github.Foxpace</groupId>
-	    <artifactId>Kotlin-Ecg-Detectors</artifactId>
-	    <version>Tag</version>
-	</dependency>
+<dependency>
+    <groupId>com.github.Foxpace</groupId>
+    <artifactId>Kotlin-Ecg-Detectors</artifactId>
+    <version>Tag</version>
+</dependency>
 ```
 
-# Offline detector usage:
+## Process a recording
 
 ```kotlin
-    val fs = 512.0 // sampling frequency
-    val array: DoubleArray = doubleArrayOf() // ECG signal 
-    
-    val detectors = Detectors(fs)  // main object for all detectors
-    val rWaves: Array<Int> = detectors.engzeeDetector(array) // use of the specific detector
+import com.motionapps.kotlin_ecg_detectors.Detectors
+
+fun findPeaks(samples: DoubleArray, sampleRateHz: Double): Array<Int> =
+    Detectors(sampleRateHz).engzeeDetector(samples)
 ```
 
-# Real-time detector usage:
+## Process a stream
+
 ```kotlin
-    val fs = 512.0 // sampling frequency
-    val detector = DetectorEngZeeRealTime(fs, ...) // create specific detector with inputs
-    val array: DoubleArray = doubleArrayOf() // ECG signal - just for demonstration
-    // to simulate real-time procedure, we will use for
-    for(sample in array){
-        val qrs = detector.processSample(sample)
-        if(qrs != -1){
-            // -1 - nothing
-            // otherwise - it is index of the QRS complex in signal
-            // does not need to be in order for some detectors (sorting required in some cases)
-        }
-    } 
-    detector.reset() // if something went wrong - this will empty memory in detector
-    // for new configuration create new detector object
+import com.motionapps.kotlin_ecg_detectors.realtime.DetectorEngZeeRealTime
+
+fun trackPeaks(samples: Sequence<Double>, sampleRateHz: Double, onPeak: (Int) -> Unit) {
+    val detector = DetectorEngZeeRealTime(sampleRateHz)
+    for (sample in samples) {
+        val index = detector.processSample(sample)
+        if (index != -1) onPeak(index)
+    }
+}
 ```
 
-# Third parties and thanks goes to:
+A return value of `-1` means there is no new detection. Peak indices can arrive out of order. Sort them if you need chronological output. Call `reset()` before reusing a detector for another recording at the same sampling rate.
 
+## Credits and limitations
 
-* **[jDSP](https://github.com/psambit9791/jDSP)** **- library focused on signal processing, filtration and manipulation in Java. Functionality is similar to scipy-signal package for Python. Library is created by *Sambit Paul*.** **_DOI: [10.5281/zenodo.3951042](https://doi.org/10.5281/zenodo.3951042). Library is licensed under MIT license._** [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-* **[iirj](https://github.com/berndporr/iirj)** **- IIR filters written in Java, which is also used by jDSP. Library is created by *Bernd Porr*, who is also contributor to py-ecg-detectors**. **_Library is licensed under Apache-2.0 License_**. [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+This Kotlin port is based on [py-ecg-detectors](https://github.com/berndporr/py-ecg-detectors) by Luis Howell and Bernd Porr ([DOI 10.5281/zenodo.3353396](https://doi.org/10.5281/zenodo.3353396), GPL-3.0). This project is independent of the original authors.
 
-# License:
+- [Sambit Paul’s jDSP](https://github.com/psambit9791/jDSP) provides signal processing utilities ([DOI 10.5281/zenodo.3951042](https://doi.org/10.5281/zenodo.3951042), MIT).
+- [Bernd Porr’s iirj](https://github.com/berndporr/iirj) provides IIR filters under Apache 2.0.
 
-Licensed under the same license as [py-ecg-detectors](https://github.com/berndporr/py-ecg-detectors) - GPL-3.0 License. For more information visit LICENSE file in depository. [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+Each detector cites its algorithm in the source. Filtering and rounding differences can affect the results. This port omits the stationary wavelet transform detector, heart rate variability analysis, and a validation suite.
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
